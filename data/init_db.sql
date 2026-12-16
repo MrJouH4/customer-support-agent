@@ -1,0 +1,36 @@
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    status TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    shipping_address TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+    id TEXT PRIMARY KEY,
+    order_id TEXT NOT NULL REFERENCES orders(id),
+    amount NUMERIC(10, 2) NOT NULL,
+    status TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO users (id, email, full_name) VALUES
+    ('user-001', 'alex@example.com', 'Alex Morgan'),
+    ('user-002', 'sam@example.com', 'Sam Lee')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO orders (id, user_id, status, shipping_address) VALUES
+    ('order-1001', 'user-001', 'shipped', '100 Example Street'),
+    ('order-1002', 'user-002', 'processing', '200 Example Avenue')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO transactions (id, order_id, amount, status) VALUES
+    ('txn-5001', 'order-1001', 49.99, 'paid'),
+    ('txn-5002', 'order-1002', 19.50, 'paid')
+ON CONFLICT (id) DO NOTHING;
