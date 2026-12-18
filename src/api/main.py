@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
@@ -10,8 +11,6 @@ from langchain_core.messages import HumanMessage
 from src.agent.graph import build_graph
 from src.api.schemas import ChatRequest, ChatResponse
 from src.config import get_settings
-
-from contextlib import asynccontextmanager
 from src.tools.vector_store import load_policies
 
 graph = build_graph()

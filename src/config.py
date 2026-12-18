@@ -13,8 +13,9 @@ class Settings(BaseSettings):
     app_name: str = "Customer Support Agent"
     environment: str = "development"
     database_url: str = "postgresql+asyncpg://support:support@localhost:5432/support"
-    openai_api_key: str | None = None
-    model_name: str = "gpt-4o-mini"
+    gemini_api_key: str | None = None
+    model_provider: str = "google_genai"
+    model_name: str = "gemini-3.5-flash-lite"
     chroma_persist_directory: str = "./.chroma"
     policy_collection: str = "support_policies"
 
