@@ -49,11 +49,16 @@ def triage_node(state: SupportState) -> SupportState:
         (category for category, terms in _INTENT_TERMS.items() if any(term in text for term in terms)),
         "general",
     )
-    return {"intent": intent}
+    return {"intent": intent, "triage_source": "keyword"}
 
 def llm_triage_node(state: SupportState) -> SupportState:
     """Classify the customer intent using LLM. Retries once and then fallback to triage_node when llm is not available."""
-    model = get_llm().with_structured_output(TriageResult, include_raw=True)
+    try:
+        model = get_llm().with_structured_output(TriageResult, include_raw=True)
+    except Exception:
+        logger.exception("Configuration error in model initialization ")
+        return triage_node(state)
+    
     user_message = _message_text(state["messages"][-1])
     messages = [
         SystemMessage(content=TRIAGE_SYSTEM_PROMPT),
@@ -64,7 +69,7 @@ def llm_triage_node(state: SupportState) -> SupportState:
             response = model.invoke(messages)
             if response["parsing_error"] is None:
                 intent = response["parsed"].intent
-                return {"intent": intent}
+                return {"intent": intent, "triage_source": "llm"}
             logger.warning(f"Invalid output, attempt {attempt+1} - parsing error: {response["parsing_error"]}")
         except Exception:
             logger.exception(f"llm call failed, attempt {attempt+1}")

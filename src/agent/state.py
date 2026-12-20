@@ -14,3 +14,4 @@ class SupportState(TypedDict, total=False):
     order_context: str
     policy_context: str
     response: str
+    triage_source: str
