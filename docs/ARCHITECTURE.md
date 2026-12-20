@@ -69,3 +69,8 @@
 - **Symptom:** with no Gemini key (as in CI), both graph tests failed with a pydantic validation error, even though the evaluation reported 0 fallbacks.
 - **Cause:** in `llm_triage_node`, the model was created before the `try` block. The error happened during creation, not during the call, so it skipped the keyword fallback.
 - **Fix:** model creation now has its own `try`. A configuration error goes straight to the keyword fallback without retrying, since retrying can't fix a missing key. Call and parsing errors still retry once. The graph tests now mock triage, so CI needs no API key.
+
+### 12. The policy reply leaked the system prompt and internal data
+- **Symptom:** the customer's reply started with the full `POLICY_SYSTEM_PROMPT`, followed by internal lines: `Intent: ...`, `Order context: ...` and the raw `Policy context: ...` excerpts.
+- **Cause:** in `src/agent/nodes/policy.py`, `policy_node` built `response` by joining the system prompt and the internal state with the customer sentence. A system prompt is input for the model, but here it was sent as output to the customer. The test only checked that `response` was not empty, so it passed.
+- **Fix:** `response` now holds only the customer-facing sentence. `policy_context` stays in the graph state for later steps. Removed the unused `POLICY_SYSTEM_PROMPT` import (ruff F401). `test_graph_runs_triage_then_policy` now asserts that the prompt and `"Intent:"` are not in the response; it fails if the leak comes back.

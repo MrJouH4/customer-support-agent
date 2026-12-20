@@ -1,6 +1,7 @@
 from langchain_core.messages import HumanMessage
 
 from src.agent.graph import build_graph
+from src.agent.prompts import POLICY_SYSTEM_PROMPT
 
 
 async def test_graph_runs_triage_then_policy(monkeypatch):
@@ -20,6 +21,8 @@ async def test_graph_runs_triage_then_policy(monkeypatch):
     assert result["intent"] == "refund"
     assert result["triage_source"] == "keyword"
     assert result["response"]
+    assert POLICY_SYSTEM_PROMPT not in result["response"]
+    assert result["intent"] not in result["response"]
 
 
 async def test_graph_routes_order_requests_through_lookup(monkeypatch):
