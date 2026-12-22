@@ -1,8 +1,11 @@
+import logging
+
 from langchain.tools import ToolRuntime, tool
 
 from src.tools.database import get_order_summary
 from src.tools.vector_store import search_policies
 
+logger = logging.getLogger(__name__)
 
 @tool
 async def get_order_status(order_id: str, runtime: ToolRuntime) -> str:
@@ -11,7 +14,11 @@ async def get_order_status(order_id: str, runtime: ToolRuntime) -> str:
     Use this when the customer asks about their order, its status, shipping, or delivery.
     The order_id looks like 'order-1001'.
     """
-    summary = await get_order_summary(order_id, runtime.state.get("customer_id"))
+    try:
+        summary = await get_order_summary(order_id, runtime.state.get("customer_id"))
+    except Exception:
+        logger.exception("Error while getting the order status from the database")
+        return "Order lookup is temporarily unavailable. Do not guess the order status. Apologise and ask the customer to try again later."
     return summary if summary else "No order found with this ID please check your Order ID"
 
 @tool
@@ -21,5 +28,9 @@ async def search_policy(message: str) -> str:
     Use this when the customer wants to ask about the policy of the store, 
     whether it's a shipping policy or refund policy
     """
-    policy = await search_policies(message)
+    try:
+        policy = await search_policies(message)
+    except Exception:
+        logger.exception("Error while getting the specific policy for customer's question")
+        return "Policy service is temporarily unavailable. Do not guess the policy. Apologise and ask the customer to try again later."
     return "\n\n".join(policy) if policy else "No policy found. Please specify what you are asking about."
