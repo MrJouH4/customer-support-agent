@@ -26,7 +26,7 @@ async def test_graph_runs_triage_then_policy(monkeypatch):
 
 
 async def test_graph_routes_order_requests_through_lookup(monkeypatch):
-    async def fake_order_summary(order_id: str) -> str | None:
+    async def fake_order_summary(order_id: str, customer_id: str) -> str | None:
         return None
 
     async def fake_search_policies(query: str) -> list[str]:

@@ -14,7 +14,7 @@ def _session_factory() -> async_sessionmaker:
     return async_sessionmaker(engine, expire_on_commit=False)
 
 
-async def get_order_summary(order_id: str) -> str | None:
+async def get_order_summary(order_id: str, customer_id: str) -> str | None:
     """Return a compact order summary, or None when no order matches."""
     async with _session_factory()() as session:
         result = await session.execute(
@@ -25,11 +25,11 @@ async def get_order_summary(order_id: str) -> str | None:
                 FROM orders AS o
                 JOIN users AS u ON u.id = o.user_id
                 LEFT JOIN transactions AS t ON t.order_id = o.id
-                WHERE o.id = :order_id
+                WHERE o.id = :order_id and u.id = :customer_id
                 LIMIT 1
                 """
             ),
-            {"order_id": order_id},
+            {"order_id": order_id, "customer_id": customer_id},
         )
         row = result.mappings().first()
     return " | ".join(f"{key}: {value}" for key, value in row.items()) if row else None
