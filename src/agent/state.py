@@ -4,6 +4,7 @@ from typing import Annotated, TypedDict
 
 from langchain_core.messages import AnyMessage
 from langgraph.graph.message import add_messages
+from langgraph.managed import RemainingSteps
 
 
 class SupportState(TypedDict, total=False):
@@ -15,3 +16,4 @@ class SupportState(TypedDict, total=False):
     policy_context: str
     response: str
     triage_source: str
+    remaining_steps: RemainingSteps
