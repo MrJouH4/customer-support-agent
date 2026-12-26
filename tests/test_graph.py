@@ -69,3 +69,97 @@ async def test_order_question_calls_order_tool(monkeypatch):
     assert types == ["human", "ai", "tool", "ai"]
     assert result["messages"][2].content == "shipped"
     assert result["response"] == "Final answer"
+
+
+async def test_refund_request_is_saved_for_the_customer(monkeypatch):
+    calls = []
+
+    async def fake_create_refund_request(order_id: str, customer_id: str, reason: str) -> str | None:
+        calls.append((order_id, customer_id, reason))
+        return "pending"
+
+    async def fake_triage_node(state: dict) -> dict:
+        return {"intent": "refund", "triage_source": "keyword"}
+
+    monkeypatch.setattr(
+    "src.agent.nodes.agent.get_llm",
+    lambda: FakeModel("request_refund", {"order_id": "order-1001", "reason": "broken"}),
+    )
+    monkeypatch.setattr("src.tools.support_tools.create_refund_request", fake_create_refund_request)
+    monkeypatch.setattr("src.agent.graph.llm_triage_node", fake_triage_node)
+    graph = build_graph()
+    result = await graph.ainvoke(
+        {
+            "messages": [HumanMessage(content="I want a refund, it arrived broken.")],
+            "order_id": "order-1001",
+            "customer_id": "user-001"
+        },
+        {"configurable": {"thread_id": "test-refund-request"}},
+    )
+    assert result["intent"] == "refund"
+    assert result["triage_source"] == "keyword"
+    types = [message.type for message in result["messages"]]
+    assert types == ["human", "ai", "tool", "ai"]
+    assert "Refund request saved" in result["messages"][2].content
+    assert calls == [("order-1001", "user-001", "broken")]
+
+
+async def test_refund_request_for_unknown_order(monkeypatch):
+
+    async def fake_create_refund_request(order_id: str, customer_id: str, reason: str) -> str | None:
+        return None
+
+    async def fake_triage_node(state: dict) -> dict:
+        return {"intent": "refund", "triage_source": "keyword"}
+
+    monkeypatch.setattr(
+    "src.agent.nodes.agent.get_llm",
+    lambda: FakeModel("request_refund", {"order_id": "order-1001", "reason": "broken"}),
+    )
+    monkeypatch.setattr("src.tools.support_tools.create_refund_request", fake_create_refund_request)
+    monkeypatch.setattr("src.agent.graph.llm_triage_node", fake_triage_node)
+    graph = build_graph()
+    result = await graph.ainvoke(
+        {
+            "messages": [HumanMessage(content="I want a refund, it arrived broken.")],
+            "order_id": "order-1001",
+            "customer_id": "user-001"
+        },
+        {"configurable": {"thread_id": "test-refund-unknown"}},
+    )
+    assert result["intent"] == "refund"
+    assert result["triage_source"] == "keyword"
+    types = [message.type for message in result["messages"]]
+    assert types == ["human", "ai", "tool", "ai"]
+    assert "No order was found" in result["messages"][2].content
+
+
+async def test_refund_request_when_database_is_down(monkeypatch):
+
+    async def fake_create_refund_request(order_id: str, customer_id: str, reason: str) -> str | None:
+        raise RuntimeError("database is down")
+
+    async def fake_triage_node(state: dict) -> dict:
+        return {"intent": "refund", "triage_source": "keyword"}
+
+    monkeypatch.setattr(
+    "src.agent.nodes.agent.get_llm",
+    lambda: FakeModel("request_refund", {"order_id": "order-1001", "reason": "broken"}),
+    )
+    monkeypatch.setattr("src.tools.support_tools.create_refund_request", fake_create_refund_request)
+    monkeypatch.setattr("src.agent.graph.llm_triage_node", fake_triage_node)
+    graph = build_graph()
+    result = await graph.ainvoke(
+        {
+            "messages": [HumanMessage(content="I want a refund, it arrived broken.")],
+            "order_id": "order-1001",
+            "customer_id": "user-001"
+        },
+        {"configurable": {"thread_id": "test-refund-down"}},
+    )
+    assert result["intent"] == "refund"
+    assert result["triage_source"] == "keyword"
+    types = [message.type for message in result["messages"]]
+    assert types == ["human", "ai", "tool", "ai"]
+    assert "unavailable" in result["messages"][2].content
+    assert "Refund request saved" not in result["messages"][2].content
