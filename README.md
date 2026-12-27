@@ -1,14 +1,16 @@
 # Customer Support Agent
 
-A support agent for an online store, built with LangGraph and FastAPI. It classifies the customer's intent, looks up the order in Postgres, and searches store policies in Chroma.
+A support agent for an online store, built with LangGraph and FastAPI. It answers in Arabic and English, looks up orders in Postgres, searches store policies in Chroma, and saves refund requests for a person to review.
 
 ## Status
 
-Phase 1 of 4 (in progress).
-
-- Works: LLM intent triage with structured output (Arabic, English and mixed), order lookup, policy search, `/chat` and `/chat/stream`.
-- Triage falls back to a keyword classifier if the LLM fails, so the graph never stops on a model error.
-- Not yet: LLM-written answers (the reply is still a template), tool calling, pgvector, live demo.
+- Works: an agent loop that picks its own tools, LLM intent triage (Arabic, English and mixed), `/chat` and `/chat/stream`.
+- Tools: `get_order_status`, `search_policy` and `request_refund`.
+- `request_refund` only saves a request with status `pending`. It never pays money, and each order can have only one request.
+- The customer ID comes from the request, not from the model, so the model can't choose another customer's orders.
+- The loop has a step limit. At the limit, the customer gets a polite reply, not an error.
+- Triage falls back to a keyword classifier if the LLM fails.
+- Not yet: login (the API trusts the customer ID it receives), human approval of refunds, pgvector, live demo.
 
 ## Stack
 
@@ -16,9 +18,16 @@ Python, FastAPI, LangGraph, Gemini (via LangChain `init_chat_model`), Pydantic s
 
 ## Run locally
 
+Needs Docker and a Gemini API key.
+
+1. Copy `.env.example` to `.env` and set `GEMINI_API_KEY`.
+2. Start everything:
+
 ```bash
 docker compose up -d --build
 ```
+
+Postgres is on port 5433 of your machine, so it does not clash with a local Postgres on 5432.
 
 API docs: http://localhost:8000/docs
 

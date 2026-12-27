@@ -8,10 +8,19 @@
 - users: one row per user (id, email, full_name)
 - orders: one row per customer order (id, user_id, status, created_at, shipping_address)
 - transactions: one row per order transaction (id, order_id, amount, status, created_at)
+- refund_requests: at most one row per order (id, order_id, reason, status, created_at)
 
 ## Relationships
 - users 1 -> many orders (order.user_id)
 - orders 1 -> many transactions (transactions.order_id)
+- orders 1 -> 0 or 1 refund request (refund_requests.order_id is UNIQUE)
+
+## Agent flow
+START -> triage -> agent <-> tools -> END
+
+- triage: classifies the intent
+- agent: the model answers, or asks for one or more tools
+- tools: `ToolNode` runs the tools and sends the results back to the agent
 
 ## Known bugs (found and fixed)
 
@@ -74,3 +83,18 @@
 - **Symptom:** the customer's reply started with the full `POLICY_SYSTEM_PROMPT`, followed by internal lines: `Intent: ...`, `Order context: ...` and the raw `Policy context: ...` excerpts.
 - **Cause:** in `src/agent/nodes/policy.py`, `policy_node` built `response` by joining the system prompt and the internal state with the customer sentence. A system prompt is input for the model, but here it was sent as output to the customer. The test only checked that `response` was not empty, so it passed.
 - **Fix:** `response` now holds only the customer-facing sentence. `policy_context` stays in the graph state for later steps. Removed the unused `POLICY_SYSTEM_PROMPT` import (ruff F401). `test_graph_runs_triage_then_policy` now asserts that the prompt and `"Intent:"` are not in the response; it fails if the leak comes back.
+
+### 13. The app connected to the wrong Postgres
+- **Symptom:** `password authentication failed for user "support"`, although the password was right.
+- **Cause:** a Postgres installed on Windows was already using port 5432, the same port as the Docker database. The app reached the Windows one, which has no `support` user.
+- **Fix:** the Docker database now uses port 5433 on the host (`5433:5432`). Inside Docker it is still 5432.
+
+### 14. English messages got Arabic replies
+- **Symptom:** with the real model, every English test message got an Arabic answer. The graph tests passed, because their fake model always returns the same text.
+- **Cause:** the language rule in `AGENT_SYSTEM_PROMPT` named only Egyptian Arabic, in a prompt about an Egyptian store, so the model leaned to Arabic.
+- **Fix:** the rule now follows the customer's last message, with one sentence each for English, Arabic and mixed. Checked by hand on a few messages; it is not part of the evaluation yet.
+
+### 15. The API container never got the Gemini key
+- **Symptom:** the agent worked when the API ran on the host, but the container had no Gemini key.
+- **Cause:** `docker-compose.yml` still passed `OPENAI_API_KEY`, left over from the scaffold.
+- **Fix:** it now passes `GEMINI_API_KEY` from `.env`.

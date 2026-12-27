@@ -7,7 +7,7 @@ services:
       - "8000:8000"
     environment:
       DATABASE_URL: postgresql+asyncpg://support:support@db:5432/support
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       CHROMA_PERSIST_DIRECTORY: /app/.chroma
     depends_on:
       db:
@@ -23,7 +23,7 @@ services:
       POSTGRES_USER: support
       POSTGRES_PASSWORD: support
     ports:
-      - "5432:5432"
+      - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U support -d support"]
       interval: 5s
