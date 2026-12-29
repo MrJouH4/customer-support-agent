@@ -17,7 +17,7 @@ services:
       - chroma_data:/app/.chroma
 
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_DB: support
       POSTGRES_USER: support
