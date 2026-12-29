@@ -8,13 +8,11 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://support:support@db:5432/support
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      CHROMA_PERSIST_DIRECTORY: /app/.chroma
     depends_on:
       db:
         condition: service_healthy
     volumes:
       - ./data:/app/data:ro
-      - chroma_data:/app/.chroma
 
   db:
     image: pgvector/pgvector:pg16
@@ -35,4 +33,3 @@ services:
 
 volumes:
   postgres_data:
-  chroma_data:

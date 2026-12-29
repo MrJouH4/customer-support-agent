@@ -18,8 +18,6 @@ class Settings(BaseSettings):
     model_name: str = "gemini-3.5-flash-lite"
     embedding_provider: str = "ollama"
     embedding_model: str = "bge-m3"
-    chroma_persist_directory: str = "./.chroma"
-    policy_collection: str = "support_policies"
 
 
 @lru_cache

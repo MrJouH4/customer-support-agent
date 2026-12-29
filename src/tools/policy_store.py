@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 
 from sqlalchemy import text
@@ -42,3 +43,7 @@ async def search_chunks(question: str, limit: int = 3) -> list[PolicyChunk]:
 
     rows = result.mappings().all()
     return [PolicyChunk(**row) for row in rows]
+
+
+if __name__ == "__main__":
+    print(asyncio.run(save_policy_chunks()))

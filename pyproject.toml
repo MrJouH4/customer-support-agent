@@ -12,7 +12,6 @@ classifiers = [
 ]
 dependencies = [
     "asyncpg>=0.29",
-    "chromadb>=0.5",
     "fastapi>=0.110",
     "langchain>=1.7.0",
     "langchain-core>=0.2",
@@ -21,7 +20,6 @@ dependencies = [
     "langgraph>=0.2",
     "pydantic-settings>=2.2",
     "sqlalchemy[asyncio]>=2.0",
-    "tokenizers<1.0",
     "uvicorn[standard]>=0.29",
 ]
 
