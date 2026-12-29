@@ -3,7 +3,7 @@ import logging
 from langchain.tools import ToolRuntime, tool
 
 from src.tools.database import create_refund_request, get_order_summary
-from src.tools.vector_store import search_policies
+from src.tools.policy_store import search_chunks
 
 logger = logging.getLogger(__name__)
 
@@ -26,14 +26,14 @@ async def search_policy(message: str) -> str:
     """Get the policy for user's query.
     
     Use this when the customer wants to ask about the policy of the store, 
-    whether it's a shipping policy or refund policy
+    whether it's a shipping policy, or refund policy or warranty policy
     """
     try:
-        policy = await search_policies(message)
+        chunks = await search_chunks(message)
     except Exception:
         logger.exception("Error while getting the specific policy for customer's question")
         return "Policy service is temporarily unavailable. Do not guess the policy. Apologise and ask the customer to try again later."
-    return "\n\n".join(policy) if policy else "No policy found. Please specify what you are asking about."
+    return "\n\n".join([f"Source: {chunk.source}, section: {chunk.section}\n{chunk.content}" for chunk in chunks]) if chunks else "No policy found. Please specify what you are asking about."
 
 @tool
 async def request_refund(order_id: str, reason: str, runtime: ToolRuntime) -> str:

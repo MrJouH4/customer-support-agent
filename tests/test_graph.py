@@ -1,6 +1,7 @@
 from langchain_core.messages import AIMessage, HumanMessage
 
 from src.agent.graph import build_graph
+from src.tools.chunking import PolicyChunk
 
 
 class FakeModel:
@@ -16,8 +17,9 @@ class FakeModel:
         return AIMessage(content="", tool_calls=[self.tool_call])
 
 async def test_refund_question_calls_policy_tool(monkeypatch):
-    async def fake_search_policies(query: str) -> list[str]:
-        return ["Refunds take 14 days"]
+    async def fake_search_chunks(query: str) -> list[PolicyChunk]:
+        fake_chunk = PolicyChunk(source="refunds.en.md", policy_type="refunds", language="en", section="Return window", content="Refunds take 14 days")
+        return [fake_chunk]
 
     async def fake_triage_node(state: dict) -> dict:
         return {"intent": "refund", "triage_source": "keyword"}
@@ -26,7 +28,7 @@ async def test_refund_question_calls_policy_tool(monkeypatch):
     "src.agent.nodes.agent.get_llm",
     lambda: FakeModel("search_policy", {"message": "refund"}),
     )
-    monkeypatch.setattr("src.tools.support_tools.search_policies", fake_search_policies)
+    monkeypatch.setattr("src.tools.support_tools.search_chunks", fake_search_chunks)
     monkeypatch.setattr("src.agent.graph.llm_triage_node", fake_triage_node)
     graph = build_graph()
     result = await graph.ainvoke(
@@ -37,7 +39,8 @@ async def test_refund_question_calls_policy_tool(monkeypatch):
     assert result["triage_source"] == "keyword"
     types = [message.type for message in result["messages"]]
     assert types == ["human", "ai", "tool", "ai"]
-    assert result["messages"][2].content == "Refunds take 14 days"
+    assert "Refunds take 14 days" in result["messages"][2].content
+    assert "refunds.en.md" in result["messages"][2].content
     assert result["response"] == "Final answer"
 
 
