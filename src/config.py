@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     gemini_api_key: str | None = None
     model_provider: str = "google_genai"
     model_name: str = "gemini-3.5-flash-lite"
+    embedding_provider: str = "ollama"
+    embedding_model: str = "bge-m3"
     chroma_persist_directory: str = "./.chroma"
     policy_collection: str = "support_policies"
 
