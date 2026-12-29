@@ -8,6 +8,7 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://support:support@db:5432/support
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OLLAMA_HOST: http://host.docker.internal:11434
     depends_on:
       db:
         condition: service_healthy

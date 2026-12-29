@@ -2,13 +2,15 @@
 
 ## Services
 - api: FastAPI app on port 8000
-- db: Postgres 16, tables created by data/init_db.sql
+- db: Postgres 16 with pgvector, tables created by data/init_db.sql
+- Ollama: runs on the host, not in Docker, and serves the bge-m3 embedding model. The api container reaches it through `OLLAMA_HOST`.
 
 ## Database tables
 - users: one row per user (id, email, full_name)
 - orders: one row per customer order (id, user_id, status, created_at, shipping_address)
 - transactions: one row per order transaction (id, order_id, amount, status, created_at)
 - refund_requests: at most one row per order (id, order_id, reason, status, created_at)
+- policy_chunks: one row per policy section (id, source, policy_type, language, section, content, embedding). `source` and `section` together are UNIQUE.
 
 ## Relationships
 - users 1 -> many orders (order.user_id)
@@ -21,6 +23,13 @@ START -> triage -> agent <-> tools -> END
 - triage: classifies the intent
 - agent: the model answers, or asks for one or more tools
 - tools: `ToolNode` runs the tools and sends the results back to the agent
+
+## Policy search
+1. Each file in `data/policies` is named `<type>.<language>.md` and is split into one chunk per `##` section. The file title stays in every chunk, so a chunk is clear on its own.
+2. `python -m src.tools.policy_store` embeds all chunks and replaces the old rows in one transaction. If anything fails, the old rows stay.
+3. `search_policy` embeds the question and returns the 3 closest chunks by cosine distance, each with its source and section.
+
+If the embedding model changes, all chunks must be embedded again, because vectors from different models can't be compared.
 
 ## Known bugs (found and fixed)
 
@@ -98,3 +107,8 @@ START -> triage -> agent <-> tools -> END
 - **Symptom:** the agent worked when the API ran on the host, but the container had no Gemini key.
 - **Cause:** `docker-compose.yml` still passed `OPENAI_API_KEY`, left over from the scaffold.
 - **Fix:** it now passes `GEMINI_API_KEY` from `.env`.
+
+### 16. Deleted policies stayed in the search
+- **Symptom:** after the policy files were renamed, the Chroma collection still held the old `refunds.md` with a 30-day return window. The new policy says 14 days.
+- **Cause:** `load_policies()` only added or updated files by name. It never removed files that no longer existed.
+- **Fix:** policies moved to Postgres, and `save_policy_chunks()` replaces all rows in one transaction.

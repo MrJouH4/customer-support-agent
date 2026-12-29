@@ -1,6 +1,6 @@
 # Customer Support Agent
 
-A support agent for an online store, built with LangGraph and FastAPI. It answers in Arabic and English, looks up orders in Postgres, searches store policies in Chroma, and saves refund requests for a person to review.
+A support agent for an online store, built with LangGraph and FastAPI. It answers in Arabic and English, looks up orders in Postgres, searches store policies with pgvector, and saves refund requests for a person to review.
 
 ## Status
 
@@ -10,21 +10,34 @@ A support agent for an online store, built with LangGraph and FastAPI. It answer
 - The customer ID comes from the request, not from the model, so the model can't choose another customer's orders.
 - The loop has a step limit. At the limit, the customer gets a polite reply, not an error.
 - Triage falls back to a keyword classifier if the LLM fails.
-- Not yet: login (the API trusts the customer ID it receives), human approval of refunds, pgvector, live demo.
+- Policy search works across languages: an Arabic question can find an English policy. Each result comes with its source file and section.
+- Not yet: login (the API trusts the customer ID it receives), human approval of refunds, measured search quality, live demo.
 
 ## Stack
 
-Python, FastAPI, LangGraph, Gemini (via LangChain `init_chat_model`), Pydantic structured output, PostgreSQL 16, Chroma (all-MiniLM-L6-v2 embeddings), Docker Compose.
+Python, FastAPI, LangGraph, Gemini (via LangChain `init_chat_model`), Pydantic structured output, PostgreSQL 16 with pgvector, bge-m3 embeddings (via Ollama), Docker Compose.
 
 ## Run locally
 
-Needs Docker and a Gemini API key.
+Needs Docker Desktop, [Ollama](https://ollama.com) and a Gemini API key.
 
 1. Copy `.env.example` to `.env` and set `GEMINI_API_KEY`.
-2. Start everything:
+2. Download the embedding model:
+
+```bash
+ollama pull bge-m3
+```
+
+3. Start everything:
 
 ```bash
 docker compose up -d --build
+```
+
+4. Load the policies. Run this again when a policy file changes:
+
+```bash
+docker compose exec api python -m src.tools.policy_store
 ```
 
 Postgres is on port 5433 of your machine, so it does not clash with a local Postgres on 5432.
