@@ -45,6 +45,27 @@ async def search_chunks(question: str, limit: int = 3, language: str | None = No
     rows = result.mappings().all()
     return [PolicyChunk(**row) for row in rows]
 
+async def search_keywords(question: str, limit: int = 3, language: str | None = None) -> list[PolicyChunk]:
+    
+    async with _session_factory()() as session:
+        result = await session.execute(text(
+                    """
+                    WITH query AS (
+                        SELECT replace(plainto_tsquery('english', :question)::text, '&', '|')::tsquery
+                            || replace(plainto_tsquery('arabic', :question)::text, '&', '|')::tsquery AS words
+                    )
+                    SELECT source, policy_type, language, section, content
+                    FROM policy_chunks, query
+                    WHERE search_text @@ words
+                        AND (CAST(:language AS TEXT) IS NULL OR language = :language)
+                    ORDER BY ts_rank(search_text, words) DESC
+                    LIMIT :limit
+                    """
+                    ),
+                    {"question": question, "limit": limit, "language": language})
+
+    rows = result.mappings().all()
+    return [PolicyChunk(**row) for row in rows]
 
 if __name__ == "__main__":
     print(asyncio.run(save_policy_chunks()))
