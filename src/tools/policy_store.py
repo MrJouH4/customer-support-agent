@@ -27,7 +27,7 @@ async def save_policy_chunks() -> int:
 
     return len(chunks)
 
-async def search_chunks(question: str, limit: int = 3) -> list[PolicyChunk]:
+async def search_chunks(question: str, limit: int = 3, language: str | None = None) -> list[PolicyChunk]:
     question_vector = str(await get_embeddings().aembed_query(question))
 
     async with _session_factory()() as session:
@@ -35,11 +35,12 @@ async def search_chunks(question: str, limit: int = 3) -> list[PolicyChunk]:
                     """
                     SELECT source, policy_type, language, section, content 
                     FROM policy_chunks
+                    WHERE CAST(:language AS TEXT) IS NULL OR language = :language
                     ORDER BY embedding <=> :question_vector
                     LIMIT :limit
                     """
                     ),
-                    {"question_vector": question_vector, "limit": limit})
+                    {"question_vector": question_vector, "limit": limit, "language": language})
 
     rows = result.mappings().all()
     return [PolicyChunk(**row) for row in rows]
