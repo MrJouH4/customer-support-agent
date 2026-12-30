@@ -41,6 +41,17 @@ CREATE TABLE IF NOT EXISTS policy_chunks (
     UNIQUE (source, section)
 );
 
+ALTER TABLE policy_chunks ADD COLUMN IF NOT EXISTS search_text TSVECTOR
+    GENERATED ALWAYS AS (
+        CASE language
+            WHEN 'ar' THEN to_tsvector('arabic', content)
+            ELSE to_tsvector('english', content)
+        END
+    ) STORED;
+
+CREATE INDEX IF NOT EXISTS policy_chunks_search_idx
+    ON policy_chunks USING gin (search_text);
+
 CREATE INDEX IF NOT EXISTS policy_chunks_embedding_idx
     ON policy_chunks USING hnsw (embedding vector_cosine_ops); 
 
