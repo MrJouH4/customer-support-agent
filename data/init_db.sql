@@ -41,6 +41,9 @@ CREATE TABLE IF NOT EXISTS policy_chunks (
     UNIQUE (source, section)
 );
 
+CREATE INDEX IF NOT EXISTS policy_chunks_embedding_idx
+    ON policy_chunks USING hnsw (embedding vector_cosine_ops); 
+
 INSERT INTO users (id, email, full_name) VALUES
     ('user-001', 'alex@example.com', 'Alex Morgan'),
     ('user-002', 'sam@example.com', 'Sam Lee')
