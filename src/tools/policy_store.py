@@ -67,5 +67,24 @@ async def search_keywords(question: str, limit: int = 3, language: str | None = 
     rows = result.mappings().all()
     return [PolicyChunk(**row) for row in rows]
 
+def merge_rrf(lists: list[list[PolicyChunk]], limit: int = 3) -> list[PolicyChunk]:
+    """Join ranked lists with Reciprocal Rank Fusion: points = 1 / (60 + place)."""
+    points = {}
+    chunks = {}
+    for ranked_list in lists:
+        for place, chunk in enumerate(ranked_list, start=1):
+            key = (chunk.source, chunk.section)
+            chunks[key] = chunk
+            points[key] = points.get(key, 0) + 1 / (60 + place)
+
+    best_keys = sorted(points, key=points.get, reverse=True)
+    return [chunks[key] for key in best_keys[:limit]]
+
+async def search_hybrid(question: str, limit: int = 3, language: str | None = None) -> list[PolicyChunk]:
+    """Search by meaning and by words, then join the two results."""
+    vector_chunks = await search_chunks(question, limit=10, language=language)
+    keyword_chunks = await search_keywords(question, limit=10, language=language)
+    return merge_rrf([vector_chunks, keyword_chunks], limit)
+
 if __name__ == "__main__":
     print(asyncio.run(save_policy_chunks()))
